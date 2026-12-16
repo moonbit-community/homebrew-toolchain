@@ -1,38 +1,36 @@
-# reimagined-barnacle (temporary tap)
+# MoonBit for Homebrew
 
-Temporary Homebrew tap for MoonBit binary distribution on:
+Experimental community tap for Apple Silicon Macs. Linux x86_64 builds are also packaged but have not been tested here. For the official installer, see [MoonBit downloads](https://www.moonbitlang.com/download/).
 
-- macOS arm64
-- Linux x86_64 (Linuxbrew, best-effort)
+## Install
 
-Install:
-
-```bash
-brew tap --custom-remote peter-jerry-ye/reimagined-barnacle git@github.com:peter-jerry-ye/reimagined-barnacle.git
-brew install peter-jerry-ye/reimagined-barnacle/moonbit
+```sh
+brew tap moonbit-community/toolchain
+brew install moonbit-community/toolchain/moonbit
+moon version --all
+brew test moonbit-community/toolchain/moonbit
 ```
 
-Install nightly side-by-side:
+If Homebrew asks for trust, review the [formula](Formula/moonbit.rb), then run `brew trust --formula moonbit-community/toolchain/moonbit` and retry. Use the corresponding formula name for nightly.
 
-```bash
-brew install peter-jerry-ye/reimagined-barnacle/moonbit-nightly
+The default formula pins a release from the upstream `latest` channel, which may be a release candidate. If another installation takes precedence, check `command -v moon` and use `"$(brew --prefix moonbit-community/toolchain/moonbit)/bin/moon"` explicitly.
+
+## Try nightly alongside the default toolchain
+
+```sh
+brew install moonbit-community/toolchain/moonbit-nightly
+brew test moonbit-community/toolchain/moonbit-nightly
+nightly="$(brew --prefix moonbit-community/toolchain/moonbit-nightly)"
+PATH="$nightly/bin:$PATH" moon version --all
 ```
 
-`moonbit-nightly` is keg-only, so it can coexist with `moonbit` without
-overwriting the linked `moon` binaries in Homebrew's prefix. Use it explicitly
-via:
+Nightly is keg-only: it does not replace `moon` on your PATH. To use it for a project, prefix your project commands with the same `PATH` assignment. Both formula tests compile and run a small program.
 
-```bash
-$(brew --prefix moonbit-nightly)/bin/moon version
+## Update
+
+```sh
+brew update
+brew upgrade moonbit-community/toolchain/moonbit
 ```
 
-or switch the linked Homebrew version temporarily:
-
-```bash
-brew unlink moonbit
-brew link --force moonbit-nightly
-```
-
-This package installs the `moon` executable and bundled core files directly
-from versioned upstream release artifacts. It does not run the upstream shell
-installer.
+For nightly, use `brew upgrade moonbit-community/toolchain/moonbit-nightly`. The [scheduled updater](script/update-nightly.sh) checks for new nightly builds. Release updates are reviewed separately. Use Homebrew, not `moon upgrade`, to update these installations.

@@ -1,83 +1,44 @@
 class Moonbit < Formula
-  desc "Build system and package manager for the MoonBit language"
+  desc "MoonBit compiler, core library and development tools"
   homepage "https://www.moonbitlang.com"
-  version "0.8.4+4d98d95d4"
+  version "1.0.0-rc2+ca74ebe6d"
 
   on_macos do
-    url "https://cli.moonbitlang.com/binaries/0.8.4%2B4d98d95d4/moonbit-darwin-aarch64.tar.gz"
-    sha256 "f2adfbdfbf51e0d65788862ba0160390c0fbb0a4914bb4fc3e93de2768ce8e6c"
+    url "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-darwin-aarch64.tar.gz"
+    sha256 "2f7c2a55efc04d699ac09421437615aced85bdd404561689cb7f465d597ce0b5"
     depends_on arch: :arm64
   end
 
   on_linux do
-    url "https://cli.moonbitlang.com/binaries/0.8.4%2B4d98d95d4/moonbit-linux-x86_64.tar.gz"
-    sha256 "4d9f811fce8b10de29292f1b7606b8acf2adf0e84d42ea62ace8ca8600783c84"
+    url "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-linux-x86_64.tar.gz"
+    sha256 "bfc70b6806cc3f4bee8a15ef5ead4b74f152982801168cee663de4cc77d2d4ca"
     depends_on arch: :x86_64
   end
 
   resource "core" do
-    url "https://cli.moonbitlang.com/cores/core-0.8.4%2B4d98d95d4.tar.gz"
-    sha256 "1900367fef9d09f1e7dc6b0a5226daaf8ceaecaa84d0e3fa2bb66b0aba47f139"
+    url "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz"
+    sha256 "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64"
   end
 
   def install
-    odie "moonbit currently supports macOS arm64 and Linux x86_64 only" unless OS.mac? || OS.linux?
-    odie "moonbit currently supports macOS arm64 only" if OS.mac? && !Hardware::CPU.arm?
-    odie "moonbit currently supports Linux x86_64 only" if OS.linux? && !Hardware::CPU.intel?
-
     libexec.install "bin", "lib", "include", "CREDITS.md"
+    libexec.install "share" if File.directory?("share")
+    (libexec/"lib/core").install resource("core")
 
-    resource("core").fetch
-    system "tar", "xzf", resource("core").cached_download, "-C", libexec/"lib"
-
-    chmod 0755, Dir[libexec/"bin/*"]
-    chmod 0755, libexec/"bin/internal/tcc"
-    chmod 0755, libexec/"bin/internal/moon-pilot/entrypoint.bash"
-    chmod 0755, Dir[libexec/"bin/internal/moon-pilot/bin/*"]
-
+    tools = (libexec/"bin").children.select { |file| file.file? && file.extname.empty? }
+    chmod 0755, tools
+    chmod 0755, libexec/"bin/internal/tcc" if (libexec/"bin/internal/tcc").exist?
     ENV.prepend_path "PATH", libexec/"bin"
     system libexec/"bin/moon", "-C", libexec/"lib/core", "bundle", "--warn-list", "-a", "--all"
-    system libexec/"bin/moon", "-C", libexec/"lib/core", "bundle",
-           "--warn-list", "-a", "--target", "wasm-gc", "--quiet"
-
-    wrappers = %w[
-      moon
-      moonc
-      moonrun
-      mooncake
-      moondoc
-      moonfmt
-      mooninfo
-      moon-ide
-      moonbit-lsp
-      moon_cove_report
-      moon-wasm-opt
-      moon-pilot
-    ]
-
-    wrappers.each do |name|
-      (bin/name).write <<~SH
-        #!/bin/bash
-        export MOON_CORE_OVERRIDE="#{opt_libexec}/lib/core"
-        exec "#{opt_libexec}/bin/#{name}" "$@"
-      SH
-      chmod 0755, bin/name
-    end
-  end
-
-  def caveats
-    <<~EOS
-      This package installs MoonBit binaries and the bundled core under:
-        #{opt_libexec}
-
-      Mutable user data stays outside the package and continues to use Moon's
-      normal per-user locations (for example `~/.moon`) unless you override
-      them explicitly.
-    EOS
+    system libexec/"bin/moon", "-C", libexec/"lib/core", "bundle", "--warn-list", "-a", "--target", "wasm-gc", "--quiet"
+    bin.install_symlink tools
   end
 
   test do
-    assert_match "v0.8.4+4d98d95d4", shell_output("#{bin}/moonc -v")
-    assert_path_exists libexec/"lib/core"
+    assert_match "v#{version}", shell_output("#{bin}/moonc -v")
+    (testpath/"moon.mod").write 'name = "test/hello"'
+    (testpath/"moon.pkg").write 'pkgtype(kind: "executable")'
+    (testpath/"main.mbt").write 'fn main { println("Hello, MoonBit!") }'
+    assert_equal "Hello, MoonBit!", shell_output("#{bin}/moon run .").strip
   end
 end
