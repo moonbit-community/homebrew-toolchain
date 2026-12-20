@@ -6,19 +6,19 @@ class MoonbitNightly < Formula
 
   on_macos do
     url "https://cli.moonbitlang.com/binaries/1.0.0-rc3%2Bcb8f75789-nightly/moonbit-darwin-aarch64.tar.gz"
-    sha256 "58497617c33dc3880ba894e0bda04b25bccfe6dc727b6340432f386387decd28"
+    sha256 "9eaddd928dfd9d273711ff7b571bb9bce19a517c42646e14b5745718d36925a5"
     depends_on arch: :arm64
   end
 
   on_linux do
     url "https://cli.moonbitlang.com/binaries/1.0.0-rc3%2Bcb8f75789-nightly/moonbit-linux-x86_64.tar.gz"
-    sha256 "e6ae969fdc7837ab67190a571f232db3b671251c6937b2d40061cdac39faced8"
+    sha256 "6f3acaea7242fc1fd508705ffed9fa1a47b8e6026319e272da90ddce1f759ee5"
     depends_on arch: :x86_64
   end
 
   resource "core" do
     url "https://cli.moonbitlang.com/cores/core-1.0.0-rc3%2Bcb8f75789-nightly.tar.gz"
-    sha256 "44d9319d2ed080a8476f4c914aee16402aaf34200533dd92b2ebe0849d729b78"
+    sha256 "a57217163494fb92a01cd7ec5a5fe881f0f1a135681d5eec6fe3a7e56443070c"
   end
 
   def install
